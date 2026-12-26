@@ -5,98 +5,709 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>企业 AI FDE 架构方案</title>
 <style>
+  /*
+   * 字体说明：为保持单文件自包含，未加载任何网络字体，
+   * 全部使用本地系统字体栈近似定版三字体（思源黑体 / Plus Jakarta Sans / JetBrains Mono）。
+   */
   :root{
-    --bg:#0f1420; --panel:#171e2e; --panel2:#1d2639;
-    --ink:#eef2f8; --muted:#9fb0c7; --line:#2b3852;
-    --accent:#4da3ff; --accent2:#38d6a5; --warn:#ffb454;
+    --cream:#E8E0D0;
+    --cream-card:#F4EFE6;
+    --cream-line:rgba(17,17,17,0.16);
+    --ink:#111111;
+    --ink-muted:#4B473F;
+    --cobalt:#2060F0;
+    --brand-blue:#2858D0;
+    --brand-lime:#B8E818;
+    --brand-eye:#1B1745;
+    --dark-bg:#201A3A;
+    --dark-card:rgba(255,255,255,0.06);
+    --dark-line:rgba(232,224,208,0.20);
+    --dark-ink:#FFFFFF;
+    --dark-muted:rgba(232,224,208,0.76);
+
+    --font-sans:'Source Han Sans SC','Noto Sans CJK SC','PingFang SC','Microsoft YaHei',sans-serif;
+    --font-latin:'Plus Jakarta Sans','Segoe UI',Arial,sans-serif;
+    --font-mono:'JetBrains Mono',Consolas,'Courier New',monospace;
   }
+
   *{margin:0;padding:0;box-sizing:border-box;}
   html,body{height:100%;}
   body{
-    background:var(--bg); color:var(--ink);
-    font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+    background:var(--cream);
+    color:var(--ink);
+    font-family:var(--font-sans);
+    -webkit-font-smoothing:antialiased;
     overflow:hidden;
   }
+
+  .mono{font-family:var(--font-mono);}
+  .latin{font-family:var(--font-latin);}
+
+  /* =========================================================
+     SLIDE BASE (Blueprint Scene: Cream #E8E0D0 + Ink #111111)
+     ========================================================= */
   .slide{
-    display:none; height:100vh; padding:6vh 8vw 9vh;
-    flex-direction:column; justify-content:center;
+    display:none;
+    height:100vh;
+    padding:9vh 8vw 10vh;
+    flex-direction:column;
+    justify-content:center;
+    position:relative;
+    overflow:hidden;
+    background:var(--cream);
+    color:var(--ink);
   }
   .slide.active{display:flex;}
-  .kicker{color:var(--accent); font-size:15px; letter-spacing:.35em; margin-bottom:18px;}
-  h1{font-size:52px; line-height:1.25; font-weight:700;}
-  h2{font-size:40px; line-height:1.3; font-weight:700; margin-bottom:30px;}
-  h2 .hl{color:var(--accent);}
-  ul{list-style:none;}
+
+  /* Subtle Blueprint engineering hairline frame */
+  .slide::before{
+    content:"";
+    position:absolute;
+    inset:24px 28px;
+    border:1px solid var(--cream-line);
+    border-radius:18px;
+    pointer-events:none;
+  }
+
+  /* Slide Header (Index + Soundwave Motif) */
+  .slide-hdr{
+    position:absolute;
+    top:42px;
+    left:8vw;
+    right:8vw;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding-bottom:12px;
+    border-bottom:1px solid var(--cream-line);
+    z-index:2;
+  }
+  .slide-hdr-left{
+    display:flex;
+    align-items:center;
+    gap:12px;
+  }
+  .slide-idx{
+    font-family:var(--font-mono);
+    font-size:15px;
+    font-weight:700;
+    letter-spacing:.08em;
+    color:var(--cobalt);
+  }
+  .slide-wave-hdr{
+    display:inline-flex;
+    align-items:center;
+    opacity:0.9;
+  }
+  .slide-wave-bg{
+    position:absolute;
+    right:5.5vw;
+    bottom:7.5vh;
+    pointer-events:none;
+    opacity:0.10;
+    z-index:0;
+  }
+
+  /* Footer hairline above pager/hint */
+  .slide-ftr-line{
+    position:absolute;
+    left:8vw;
+    right:8vw;
+    bottom:58px;
+    height:1px;
+    background:var(--cream-line);
+    pointer-events:none;
+    z-index:2;
+  }
+
+  /* Content typography */
+  .slide > *:not(.slide-hdr):not(.slide-ftr-line):not(.slide-wave-bg){
+    position:relative;
+    z-index:1;
+  }
+
+  .kicker{
+    color:var(--ink-muted);
+    font-size:14px;
+    font-weight:700;
+    letter-spacing:.32em;
+    margin-bottom:14px;
+  }
+  h1{
+    font-size:50px;
+    line-height:1.22;
+    font-weight:800;
+    letter-spacing:-0.02em;
+    color:var(--ink);
+  }
+  h2{
+    font-size:38px;
+    line-height:1.28;
+    font-weight:800;
+    letter-spacing:-0.015em;
+    margin-bottom:26px;
+    color:var(--ink);
+  }
+  h2 .hl{
+    color:var(--ink);
+    box-shadow:inset 0 -0.22em 0 rgba(17,17,17,0.14);
+    padding:0 2px;
+  }
+
+  ul{list-style:none; max-width:1020px;}
   li{
-    font-size:23px; line-height:1.55; color:var(--ink);
-    padding:11px 0 11px 30px; position:relative; border-bottom:1px solid var(--line);
+    font-size:21px;
+    line-height:1.58;
+    color:var(--ink);
+    padding:12px 0 12px 28px;
+    position:relative;
+    border-bottom:1px solid var(--cream-line);
   }
   li:last-child{border-bottom:none;}
-  li::before{content:""; position:absolute; left:2px; top:26px; width:10px; height:10px; border-radius:2px; background:var(--accent);}
-  li b{color:#fff;}
-  li .dim{color:var(--muted); font-size:20px;}
-  .sub{color:var(--muted); font-size:22px; line-height:1.7; margin-top:22px; max-width:900px;}
-  /* cover */
-  .cover{align-items:flex-start;}
-  .cover h1{font-size:60px;}
-  .cover .rule{width:72px;height:5px;background:var(--accent);margin:30px 0;}
-  .cover .tag{font-size:24px;color:var(--muted);line-height:1.8;}
-  /* layer diagram */
-  .layers{display:flex; flex-direction:column; gap:10px; max-width:880px;}
+  /* +10 deg capsule bullet echoing doll eyes */
+  li::before{
+    content:"";
+    position:absolute;
+    left:4px;
+    top:23px;
+    width:7px;
+    height:14px;
+    border-radius:999px;
+    background:var(--ink);
+    transform:rotate(10deg);
+  }
+  li b{color:var(--ink); font-weight:800;}
+  li .dim{color:var(--ink-muted); font-size:18px;}
+
+  .sub{
+    color:var(--ink-muted);
+    font-size:20px;
+    line-height:1.68;
+    margin-top:22px;
+    max-width:940px;
+    padding-left:16px;
+    border-left:3px solid var(--ink);
+  }
+
+  /* =========================================================
+     COVER SLIDE (Slide 01: Cream + Primary Blue #2858D0 Stage)
+     ========================================================= */
+  .slide.cover{
+    padding:7vh 6.5vw 9vh;
+    justify-content:center;
+  }
+  .cover-grid{
+    display:grid;
+    grid-template-columns:1.25fr 0.85fr;
+    gap:44px;
+    align-items:stretch;
+    width:100%;
+    max-width:1280px;
+    margin:0 auto;
+    height:76vh;
+  }
+  .cover-left{
+    display:flex;
+    flex-direction:column;
+    justify-content:space-between;
+    padding:8px 0;
+  }
+  .cover-head .kicker{
+    color:var(--cobalt);
+    margin-bottom:12px;
+  }
+  .cover h1{
+    font-size:52px;
+    line-height:1.18;
+  }
+  .cover .rule{
+    width:72px;
+    height:5px;
+    border-radius:999px;
+    background:var(--cobalt);
+    margin:22px 0;
+  }
+  .cover .tag{
+    font-size:21px;
+    color:var(--ink-muted);
+    line-height:1.7;
+  }
+
+  /* Slogan + Subtitle + Two-line Action Ticket on Cover */
+  .cover-brand-block{
+    margin-top:22px;
+    padding-top:18px;
+    border-top:1px solid var(--cream-line);
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+  }
+  .cover-slogan-row{
+    display:flex;
+    align-items:baseline;
+    flex-wrap:wrap;
+    gap:14px;
+  }
+  .cover-slogan{
+    font-size:24px;
+    font-weight:800;
+    letter-spacing:-0.01em;
+    color:var(--ink);
+  }
+  .cover-subtag{
+    font-size:15px;
+    font-weight:600;
+    color:var(--ink-muted);
+    letter-spacing:.04em;
+  }
+
+  /* Two-line Action Ticket (Astra Motif) */
+  .action-ticket{
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+    max-width:460px;
+  }
+  .at-row{
+    display:flex;
+    align-items:stretch;
+    border-radius:14px;
+    overflow:hidden;
+    border:1.5px solid var(--ink);
+  }
+  .at-row.at-q{
+    background:var(--cream-card);
+    color:var(--ink);
+  }
+  .at-row.at-a{
+    background:var(--ink);
+    color:var(--cream);
+    margin-left:9%;
+  }
+  .at-idx{
+    width:56px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-family:var(--font-mono);
+    font-size:16px;
+    font-weight:700;
+    border-right:1.5px dashed rgba(17,17,17,0.40);
+    flex-shrink:0;
+  }
+  .at-row.at-a .at-idx{
+    border-right-color:rgba(232,224,208,0.42);
+    color:var(--cream);
+  }
+  .at-main{
+    padding:8px 16px;
+    display:flex;
+    align-items:baseline;
+    gap:10px;
+  }
+  .at-k{
+    font-family:var(--font-latin);
+    font-size:12px;
+    font-weight:800;
+    letter-spacing:.14em;
+    opacity:0.78;
+  }
+  .at-v{
+    font-size:17px;
+    font-weight:700;
+  }
+
+  /* Cover Right: Primary Brand Blue #2858D0 Stage with Doll Mark */
+  .cover-stage{
+    background:var(--brand-blue);
+    border-radius:30px;
+    padding:26px 28px;
+    display:flex;
+    flex-direction:column;
+    justify-content:space-between;
+    position:relative;
+    overflow:hidden;
+  }
+  .cover-stage-top{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    z-index:2;
+  }
+  .cover-stage-idx{
+    font-family:var(--font-mono);
+    font-size:13px;
+    font-weight:700;
+    letter-spacing:.12em;
+    color:rgba(255,255,255,0.86);
+  }
+  .cover-doll-wrap{
+    flex:1;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:18px;
+    z-index:2;
+  }
+  .cover-stage-foot{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding-top:14px;
+    border-top:1px solid rgba(255,255,255,0.22);
+    z-index:2;
+  }
+  .cover-signoff{
+    font-family:var(--font-mono);
+    font-size:13px;
+    font-weight:700;
+    letter-spacing:.22em;
+    color:#FFFFFF;
+  }
+  .cover-stage-bgwave{
+    position:absolute;
+    right:-18px;
+    bottom:-12px;
+    opacity:0.14;
+    pointer-events:none;
+    z-index:1;
+  }
+
+  /* =========================================================
+     LAYER DIAGRAM (Slide 03)
+     ========================================================= */
+  .layers{display:flex; flex-direction:column; gap:10px; max-width:960px;}
   .layer{
-    display:flex; align-items:center; gap:20px;
-    background:var(--panel); border:1px solid var(--line); border-left:6px solid var(--accent);
-    border-radius:10px; padding:16px 22px;
+    display:flex;
+    align-items:center;
+    gap:20px;
+    background:var(--cream-card);
+    border:1.5px solid var(--cream-line);
+    border-left:5px solid var(--ink);
+    border-radius:14px;
+    padding:14px 22px;
   }
-  .layer:nth-child(2){border-left-color:var(--accent2);}
-  .layer:nth-child(4){border-left-color:var(--warn);}
-  .layer .no{font-size:15px; color:var(--muted); letter-spacing:.2em; white-space:nowrap;}
-  .layer .name{font-size:24px; font-weight:700; white-space:nowrap;}
-  .layer .desc{font-size:19px; color:var(--muted); line-height:1.5;}
+  .layer .no{
+    font-family:var(--font-mono);
+    font-size:14px;
+    font-weight:700;
+    color:var(--ink-muted);
+    letter-spacing:.14em;
+    white-space:nowrap;
+  }
+  .layer .name{
+    font-size:22px;
+    font-weight:800;
+    white-space:nowrap;
+  }
+  .layer .desc{
+    font-size:18px;
+    color:var(--ink-muted);
+    line-height:1.5;
+  }
   .crossbar{
-    margin-top:12px; max-width:880px; text-align:center; font-size:17px; color:var(--muted);
-    border:1px dashed var(--line); border-radius:10px; padding:10px;
+    margin-top:12px;
+    max-width:960px;
+    text-align:center;
+    font-size:16px;
+    font-weight:600;
+    color:var(--ink-muted);
+    border:1.5px dashed var(--cream-line);
+    border-radius:14px;
+    padding:11px 16px;
   }
-  /* cards */
-  .cards{display:grid; grid-template-columns:1fr 1fr; gap:16px; max-width:1000px;}
-  .card{background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:22px 24px;}
-  .card .t{font-size:24px; font-weight:700; margin-bottom:8px;}
-  .card .d{font-size:19px; color:var(--muted); line-height:1.6;}
+
+  /* =========================================================
+     CARDS GRID (Slide 07)
+     ========================================================= */
+  .cards{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:16px;
+    max-width:1020px;
+  }
+  .card{
+    background:var(--cream-card);
+    border:1.5px solid var(--ink);
+    border-radius:18px;
+    padding:20px 24px;
+  }
+  .card .t{
+    font-size:22px;
+    font-weight:800;
+    margin-bottom:8px;
+    color:var(--ink);
+  }
+  .card .d{
+    font-size:18px;
+    color:var(--ink-muted);
+    line-height:1.6;
+  }
   .cards.one{grid-template-columns:1fr;}
-  /* pager */
+
+  /* =========================================================
+     DARK RHYTHM SLIDES (#201A3A + White Text + White Soundwave)
+     Max 3 slides in deck: Slides 03, 10, 13
+     ========================================================= */
+  .slide.dark{
+    background:var(--dark-bg);
+    color:var(--dark-ink);
+  }
+  .slide.dark::before{
+    border-color:var(--dark-line);
+  }
+  .slide.dark .slide-hdr{
+    border-bottom-color:var(--dark-line);
+  }
+  .slide.dark .slide-ftr-line{
+    background:var(--dark-line);
+  }
+  .slide.dark .slide-idx{
+    color:#FFFFFF;
+  }
+  .slide.dark .kicker{
+    color:var(--dark-muted);
+  }
+  .slide.dark h2{
+    color:#FFFFFF;
+  }
+  .slide.dark h2 .hl{
+    color:#FFFFFF;
+    box-shadow:inset 0 -0.22em 0 rgba(232,224,208,0.28);
+  }
+  .slide.dark li{
+    color:#FFFFFF;
+    border-bottom-color:var(--dark-line);
+  }
+  .slide.dark li::before{
+    background:var(--cream);
+  }
+  .slide.dark li b{
+    color:#FFFFFF;
+  }
+  .slide.dark li .dim{
+    color:var(--dark-muted);
+  }
+  .slide.dark .sub{
+    color:var(--dark-muted);
+    border-left-color:var(--cream);
+  }
+  .slide.dark .layer{
+    background:var(--dark-card);
+    border-color:var(--dark-line);
+    border-left-color:var(--cream);
+  }
+  .slide.dark .layer .no{
+    color:var(--cream);
+  }
+  .slide.dark .layer .name{
+    color:#FFFFFF;
+  }
+  .slide.dark .layer .desc{
+    color:var(--dark-muted);
+  }
+  .slide.dark .crossbar{
+    color:var(--cream);
+    border-color:var(--dark-line);
+    background:rgba(232,224,208,0.04);
+  }
+  .slide.dark .slide-wave-bg{
+    opacity:0.12;
+  }
+
+  /* Closing Brand Strip on Slide 13 (Slogan + Small Doll, No Brand Name) */
+  .closing-sign{
+    margin-top:26px;
+    padding-top:18px;
+    border-top:1px solid var(--dark-line);
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    max-width:940px;
+  }
+  .closing-slogan-wrap{
+    display:flex;
+    align-items:center;
+    gap:14px;
+  }
+  .closing-slogan{
+    font-size:20px;
+    font-weight:800;
+    letter-spacing:.04em;
+    color:var(--cream);
+  }
+
+  /* =========================================================
+     PAGER, HINT & NAV ZONES (Original IDs & JS Preserved)
+     ========================================================= */
   #pager{
-    position:fixed; right:26px; bottom:20px; font-size:15px; color:var(--muted);
-    background:var(--panel); border:1px solid var(--line); border-radius:999px; padding:6px 16px;
+    position:fixed;
+    right:8vw;
+    bottom:18px;
+    font-family:var(--font-mono);
+    font-size:13px;
+    font-weight:700;
+    color:var(--ink);
+    background:var(--cream-card);
+    border:1px solid var(--cream-line);
+    border-radius:999px;
+    padding:4px 14px;
     user-select:none;
+    z-index:10;
   }
   #hint{
-    position:fixed; left:26px; bottom:20px; font-size:13px; color:var(--muted); user-select:none;
+    position:fixed;
+    left:8vw;
+    bottom:22px;
+    font-size:12px;
+    color:var(--ink-muted);
+    user-select:none;
+    z-index:10;
   }
+  body.is-dark #pager{
+    background:rgba(255,255,255,0.08);
+    border-color:var(--dark-line);
+    color:var(--cream);
+  }
+  body.is-dark #hint{
+    color:var(--dark-muted);
+  }
+
   .navzone{position:fixed; top:0; height:100%; width:12vw; cursor:pointer; z-index:5;}
   #prevZone{left:0;} #nextZone{right:0;}
+
+  /* =========================================================
+     PRINT STYLES
+     ========================================================= */
   @media print{
-    body{overflow:visible; background:#fff; color:#111;}
-    .slide{display:flex !important; height:auto; min-height:100vh; page-break-after:always; padding:8vh 8vw;}
+    body{
+      overflow:visible;
+      background:var(--cream);
+      color:var(--ink);
+      -webkit-print-color-adjust:exact;
+      print-color-adjust:exact;
+    }
+    .slide{
+      display:flex !important;
+      height:100vh;
+      min-height:100vh;
+      page-break-after:always;
+      break-after:page;
+    }
+    .slide:last-of-type{
+      page-break-after:auto;
+      break-after:auto;
+    }
     #pager,#hint,.navzone{display:none !important;}
-    li{border-bottom-color:#ccc; color:#111;} li b{color:#000;} li .dim{color:#555;}
-    .card,.layer{background:#f4f6fa; border-color:#ccd;}
-    .layer .desc,.card .d,.sub{color:#444;}
-    h2 .hl{color:#0b5ed7;} .kicker{color:#0b5ed7;}
   }
 </style>
 </head>
 <body>
 
+<!-- Reusable Inline SVG Definitions: Doll Mark (viewBox 0 0 510 425) + 3-State Soundwave Motif -->
+<svg style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none;" aria-hidden="true">
+  <defs>
+    <!-- Doll Mark Exact Paths -->
+    <path id="doll-body" d="M 17 166 C -5 140 -2 103 25 81 C 51 60 86 63 109 89 L 139 123 C 146 131 154 130 160 120 L 191 62 C 203 39 221 28 245 28 C 269 28 287 40 297 63 L 312 96 C 316 106 325 107 332 97 L 387 25 C 408 -3 446 -8 473 12 C 501 33 506 70 484 100 L 378 237 C 369 248 366 260 367 273 L 372 329 C 375 364 351 392 316 395 C 282 398 254 374 251 340 L 247 295 C 246 284 241 279 233 280 C 226 280 222 285 218 294 L 179 378 C 164 410 129 423 97 409 C 65 395 53 359 68 327 L 97 265 C 102 254 100 244 91 235 Z"/>
+    <g id="doll-eyes">
+      <rect x="191" y="174" width="33" height="67" rx="16.5" transform="rotate(10 207.5 207.5)"/>
+      <rect x="269" y="161" width="33" height="67" rx="16.5" transform="rotate(10 285.5 194.5)"/>
+    </g>
+    <path id="doll-s1" d="M 431 223 L 490 199" fill="none" stroke-width="31" stroke-linecap="round"/>
+    <path id="doll-s2" d="M 427 277 L 475 298" fill="none" stroke-width="31" stroke-linecap="round"/>
+
+    <!-- Soundwave State 1: 发声 (Voice Up — longer upper ray, tight energetic spacing) -->
+    <g id="wave-voice">
+      <path d="M 6 16 L 38 4" fill="none" stroke-width="5.5" stroke-linecap="round"/>
+      <path d="M 5 26 L 28 35" fill="none" stroke-width="5.5" stroke-linecap="round"/>
+    </g>
+
+    <!-- Soundwave State 2: 回响 (Echo — primary pair + wider secondary echo pair) -->
+    <g id="wave-echo">
+      <path d="M 6 16 L 30 6" fill="none" stroke-width="5" stroke-linecap="round"/>
+      <path d="M 5 26 L 24 34" fill="none" stroke-width="5" stroke-linecap="round"/>
+      <path d="M 38 14 L 54 7" fill="none" stroke-width="4" stroke-linecap="round" opacity="0.45"/>
+      <path d="M 36 27 L 49 33" fill="none" stroke-width="4" stroke-linecap="round" opacity="0.45"/>
+    </g>
+
+    <!-- Soundwave State 3: 落地 (Step Down — grounded lower ray, steady spacing) -->
+    <g id="wave-land">
+      <path d="M 6 14 L 28 6" fill="none" stroke-width="5.5" stroke-linecap="round"/>
+      <path d="M 5 27 L 38 38" fill="none" stroke-width="5.5" stroke-linecap="round"/>
+    </g>
+  </defs>
+</svg>
+
 <!-- 1 封面 -->
 <section class="slide cover active">
-  <div class="kicker">方 案 Deck</div>
-  <h1>企业 AI FDE 架构方案</h1>
-  <div class="rule"></div>
-  <div class="tag">个人智能体 × 企业 Agent 团队<br>先给完整理想模型，再按自己的事故账砍出落地版。</div>
+  <div class="cover-grid">
+    <div class="cover-left">
+      <div class="cover-head">
+        <div class="kicker">方 案 Deck</div>
+        <h1>企业 AI FDE 架构方案</h1>
+        <div class="rule"></div>
+        <div class="tag">个人智能体 × 企业 Agent 团队<br>先给完整理想模型，再按自己的事故账砍出落地版。</div>
+      </div>
+
+      <div class="cover-brand-block">
+        <div class="cover-slogan-row">
+          <span class="cover-slogan">一声向上，一步落地</span>
+          <span class="cover-subtag">当下的问题，下一步行动</span>
+        </div>
+        <div class="action-ticket">
+          <div class="at-row at-q">
+            <div class="at-idx">01</div>
+            <div class="at-main"><span class="at-k">QUESTION</span><span class="at-v">当下的问题</span></div>
+          </div>
+          <div class="at-row at-a">
+            <div class="at-idx">02</div>
+            <div class="at-main"><span class="at-k">ACTION</span><span class="at-v">下一步行动</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="cover-stage">
+      <svg class="cover-stage-bgwave" width="210" height="170" viewBox="0 0 60 44" aria-hidden="true">
+        <use href="#wave-voice" stroke="#FFFFFF"/>
+      </svg>
+
+      <div class="cover-stage-top">
+        <span class="cover-stage-idx">01 / BLUEPRINT</span>
+        <svg width="38" height="28" viewBox="0 0 46 42" aria-hidden="true">
+          <use href="#wave-voice" stroke="#FFFFFF"/>
+        </svg>
+      </div>
+
+      <div class="cover-doll-wrap">
+        <svg width="260" height="218" viewBox="0 0 510 425" style="overflow:visible;" role="img" aria-label="品牌图形标">
+          <use href="#doll-body" fill="#B8E818"/>
+          <use href="#doll-eyes" fill="#1B1745"/>
+          <use href="#doll-s1" stroke="#FFFFFF"/>
+          <use href="#doll-s2" stroke="#FFFFFF"/>
+        </svg>
+      </div>
+
+      <div class="cover-stage-foot">
+        <span class="cover-signoff">YYG</span>
+        <svg width="34" height="24" viewBox="0 0 46 42" aria-hidden="true">
+          <use href="#wave-land" stroke="#B8E818"/>
+        </svg>
+      </div>
+    </div>
+  </div>
+  <div class="slide-ftr-line"></div>
 </section>
 
 <!-- 2 问题 -->
 <section class="slide">
+  <div class="slide-hdr">
+    <div class="slide-hdr-left">
+      <span class="slide-idx">02</span>
+      <span class="slide-wave-hdr"><svg width="32" height="24" viewBox="0 0 46 42" aria-hidden="true"><use href="#wave-voice" stroke="#2060F0"/></svg></span>
+    </div>
+  </div>
+  <svg class="slide-wave-bg" width="140" height="110" viewBox="0 0 46 42" aria-hidden="true"><use href="#wave-voice" stroke="#2060F0"/></svg>
   <div class="kicker">问 题</div>
   <h2>企业落地 AI Agent，<span class="hl">真正卡在哪</span></h2>
   <ul>
@@ -106,10 +717,18 @@
     <li><b>额度事故</b>——共享模型额度池被打穿，一条通道随之断供 <span class="dim">／事后算账拦不住事前失控</span></li>
   </ul>
   <div class="sub">四类故障都不是模型不够聪明，而是架构缺规矩：正本、回执、授权、记账。</div>
+  <div class="slide-ftr-line"></div>
 </section>
 
-<!-- 3 理想模型总览 -->
-<section class="slide">
+<!-- 3 理想模型总览（深色节奏页 1/3） -->
+<section class="slide dark">
+  <div class="slide-hdr">
+    <div class="slide-hdr-left">
+      <span class="slide-idx">03</span>
+      <span class="slide-wave-hdr"><svg width="42" height="24" viewBox="0 0 60 42" aria-hidden="true"><use href="#wave-echo" stroke="#FFFFFF"/></svg></span>
+    </div>
+  </div>
+  <svg class="slide-wave-bg" width="160" height="110" viewBox="0 0 60 42" aria-hidden="true"><use href="#wave-echo" stroke="#FFFFFF"/></svg>
   <div class="kicker">理想模型总览</div>
   <h2>五层拓扑，<span class="hl">一图流</span></h2>
   <div class="layers">
@@ -120,10 +739,17 @@
     <div class="layer"><span class="no">第 5 层</span><span class="name">模型与执行层</span><span class="desc">多模型路由＋执行工具＋本地模型兜底，推理可走云端</span></div>
   </div>
   <div class="crossbar">横切治理：身份与权限 · 数据分级与凭据 · 审计与回执 · 成本治理 · 评测 · 运维保鲜</div>
+  <div class="slide-ftr-line"></div>
 </section>
 
 <!-- 4 分工 -->
 <section class="slide">
+  <div class="slide-hdr">
+    <div class="slide-hdr-left">
+      <span class="slide-idx">04</span>
+      <span class="slide-wave-hdr"><svg width="42" height="24" viewBox="0 0 60 42" aria-hidden="true"><use href="#wave-echo" stroke="#2060F0"/></svg></span>
+    </div>
+  </div>
   <div class="kicker">分 工</div>
   <h2>个人 Muse × 企业 Hermes：<span class="hl">五维一票归公</span></h2>
   <ul>
@@ -134,10 +760,17 @@
     <li><b>成本</b>——钱走哪边的账，随前四维自动对齐。</li>
   </ul>
   <div class="sub">五问里中任何一条 → 归企业团队；一条都不中 → 个人侧自己闭环。不用吵，逐条过。</div>
+  <div class="slide-ftr-line"></div>
 </section>
 
 <!-- 5 方案 B -->
 <section class="slide">
+  <div class="slide-hdr">
+    <div class="slide-hdr-left">
+      <span class="slide-idx">05</span>
+      <span class="slide-wave-hdr"><svg width="42" height="24" viewBox="0 0 60 42" aria-hidden="true"><use href="#wave-echo" stroke="#2060F0"/></svg></span>
+    </div>
+  </div>
   <div class="kicker">方 案 B</div>
   <h2>个人团队可以有，<span class="hl">但只开一道口</span></h2>
   <ul>
@@ -147,10 +780,18 @@
     <li><b>出资三选一</b>——企业网关封顶额度／企业月度报销额度／员工自费，按场景定</li>
   </ul>
   <div class="sub">多一支团队不多一份混乱：接口收成一道，熵增就锁在门里。</div>
+  <div class="slide-ftr-line"></div>
 </section>
 
 <!-- 6 协作 -->
 <section class="slide">
+  <div class="slide-hdr">
+    <div class="slide-hdr-left">
+      <span class="slide-idx">06</span>
+      <span class="slide-wave-hdr"><svg width="42" height="24" viewBox="0 0 60 42" aria-hidden="true"><use href="#wave-echo" stroke="#2060F0"/></svg></span>
+    </div>
+  </div>
+  <svg class="slide-wave-bg" width="160" height="110" viewBox="0 0 60 42" aria-hidden="true"><use href="#wave-echo" stroke="#2060F0"/></svg>
   <div class="kicker">协 作</div>
   <h2>飞书唯一前台 ＋ <span class="hl">后端唯一后台</span></h2>
   <ul>
@@ -161,10 +802,17 @@
     <li><b>解法</b>——群里 @ 只是提单：1 秒转成网关工单，执行走后台，进度投影回原话题</li>
   </ul>
   <div class="sub">体感上只用飞书；骨子里，单子活在网关的账上，不活在聊天记录里。</div>
+  <div class="slide-ftr-line"></div>
 </section>
 
 <!-- 7 正本分工 -->
 <section class="slide">
+  <div class="slide-hdr">
+    <div class="slide-hdr-left">
+      <span class="slide-idx">07</span>
+      <span class="slide-wave-hdr"><svg width="42" height="24" viewBox="0 0 60 42" aria-hidden="true"><use href="#wave-echo" stroke="#2060F0"/></svg></span>
+    </div>
+  </div>
   <div class="kicker">正 本</div>
   <h2>三样东西，<span class="hl">各有一个家</span></h2>
   <div class="cards">
@@ -174,10 +822,17 @@
     <div class="card"><div class="t">飞书群 → 发布与在场面</div><div class="d">群负责让人看见、讨论、拍板；群里的版本是投影，不是正本本身。</div></div>
   </div>
   <div class="sub">正本分裂是第一故障源：先把「哪版算数」定死，再谈其他。</div>
+  <div class="slide-ftr-line"></div>
 </section>
 
 <!-- 8 选型结论 -->
 <section class="slide">
+  <div class="slide-hdr">
+    <div class="slide-hdr-left">
+      <span class="slide-idx">08</span>
+      <span class="slide-wave-hdr"><svg width="42" height="24" viewBox="0 0 60 42" aria-hidden="true"><use href="#wave-echo" stroke="#2060F0"/></svg></span>
+    </div>
+  </div>
   <div class="kicker">选 型 结 论</div>
   <h2>架构<span class="hl">不用换赛道</span></h2>
   <ul>
@@ -186,10 +841,17 @@
     <li><b>新增补强</b>——工作流引擎、凭据保险柜、脱敏层、评测双件套、身份系统、本地推理引擎</li>
   </ul>
   <div class="sub">两席异构旗舰模型独立调研＋互评的共同结论：没有任何一层被判「整层换产品」。</div>
+  <div class="slide-ftr-line"></div>
 </section>
 
 <!-- 9 五处硬伤 -->
 <section class="slide">
+  <div class="slide-hdr">
+    <div class="slide-hdr-left">
+      <span class="slide-idx">09</span>
+      <span class="slide-wave-hdr"><svg width="32" height="24" viewBox="0 0 46 42" aria-hidden="true"><use href="#wave-land" stroke="#2060F0"/></svg></span>
+    </div>
+  </div>
   <div class="kicker">硬 伤 与 修 法</div>
   <h2>五处硬伤，<span class="hl">都修在实现层</span></h2>
   <ul>
@@ -199,10 +861,18 @@
     <li><b>凭据运行时裸露＋无锁自动更新</b> → 凭据代理注入、内存零密钥；更新锁版本灰度</li>
     <li><b>订阅池混用</b> → 生产清退个人订阅，至少两家在册 API 互备＋预算硬上限</li>
   </ul>
+  <div class="slide-ftr-line"></div>
 </section>
 
-<!-- 10 瘦身方法 -->
-<section class="slide">
+<!-- 10 瘦身方法（深色节奏页 2/3） -->
+<section class="slide dark">
+  <div class="slide-hdr">
+    <div class="slide-hdr-left">
+      <span class="slide-idx">10</span>
+      <span class="slide-wave-hdr"><svg width="32" height="24" viewBox="0 0 46 42" aria-hidden="true"><use href="#wave-land" stroke="#FFFFFF"/></svg></span>
+    </div>
+  </div>
+  <svg class="slide-wave-bg" width="140" height="110" viewBox="0 0 46 42" aria-hidden="true"><use href="#wave-land" stroke="#FFFFFF"/></svg>
   <div class="kicker">瘦 身 方 法</div>
   <h2>理想模型是全集，<span class="hl">落地前砍一遍</span></h2>
   <ul>
@@ -213,10 +883,18 @@
     <li><b>第四、五步</b>——挂起项写明可观察的触发条件；落地清单只留一只手数得完的小动作</li>
   </ul>
   <div class="sub">「将来可能用得上」不是需求，是库存。为假想规模付的维护成本，都是新的故障面。</div>
+  <div class="slide-ftr-line"></div>
 </section>
 
 <!-- 11 落地实例 -->
 <section class="slide">
+  <div class="slide-hdr">
+    <div class="slide-hdr-left">
+      <span class="slide-idx">11</span>
+      <span class="slide-wave-hdr"><svg width="32" height="24" viewBox="0 0 46 42" aria-hidden="true"><use href="#wave-land" stroke="#2060F0"/></svg></span>
+    </div>
+  </div>
+  <svg class="slide-wave-bg" width="140" height="110" viewBox="0 0 46 42" aria-hidden="true"><use href="#wave-land" stroke="#2060F0"/></svg>
   <div class="kicker">落 地 实 例</div>
   <h2>一个小型团队，<span class="hl">只做五件事</span></h2>
   <ul>
@@ -227,10 +905,17 @@
     <li><b>凭据纪律</b>——凭据不进聊天、不进记忆明文 <span class="dim">／是纪律，不是系统</span></li>
   </ul>
   <div class="sub">盘子：一名拍板人＋一名协作拍板人、10 个业务 Bot、3 条业务线、单机生产。</div>
+  <div class="slide-ftr-line"></div>
 </section>
 
 <!-- 12 挂起清单 -->
 <section class="slide">
+  <div class="slide-hdr">
+    <div class="slide-hdr-left">
+      <span class="slide-idx">12</span>
+      <span class="slide-wave-hdr"><svg width="32" height="24" viewBox="0 0 46 42" aria-hidden="true"><use href="#wave-land" stroke="#2060F0"/></svg></span>
+    </div>
+  </div>
   <div class="kicker">挂 起 清 单</div>
   <h2>砍掉不是删掉，<span class="hl">是写好触发条件</span></h2>
   <ul>
@@ -240,10 +925,18 @@
     <li><b>向量检索层</b>——本地库实测漏召回开始影响工作，再上</li>
   </ul>
   <div class="sub">触发条件必须可观察——人数、单量、事故复发；不写「规模变大时」这种空话。</div>
+  <div class="slide-ftr-line"></div>
 </section>
 
-<!-- 13 交付法＋收尾 -->
-<section class="slide">
+<!-- 13 交付法＋收尾（深色节奏页 3/3） -->
+<section class="slide dark">
+  <div class="slide-hdr">
+    <div class="slide-hdr-left">
+      <span class="slide-idx">13</span>
+      <span class="slide-wave-hdr"><svg width="32" height="24" viewBox="0 0 46 42" aria-hidden="true"><use href="#wave-land" stroke="#FFFFFF"/></svg></span>
+    </div>
+  </div>
+  <svg class="slide-wave-bg" width="140" height="110" viewBox="0 0 46 42" aria-hidden="true"><use href="#wave-land" stroke="#FFFFFF"/></svg>
   <div class="kicker">交 付 法</div>
   <h2>FDE 六步，<span class="hl">每步一道门</span></h2>
   <ul>
@@ -251,7 +944,20 @@
     <li><b>④ 数据层建库</b> → <b>⑤ 单线试点验收</b> → <b>⑥ 扩线推广与运维移交</b></li>
     <li>每一步以拍板人确认为门：没过门，不进下一步</li>
   </ul>
-  <div class="sub" style="font-size:26px;color:var(--ink);margin-top:34px;">架构再完整，也只负责把事办对——<br><b>决策与签收权，始终在人。</b></div>
+  <div class="sub" style="font-size:24px;color:#FFFFFF;margin-top:26px;">架构再完整，也只负责把事办对——<br><b>决策与签收权，始终在人。</b></div>
+  <div class="closing-sign">
+    <div class="closing-slogan-wrap">
+      <svg width="30" height="22" viewBox="0 0 46 42" aria-hidden="true"><use href="#wave-voice" stroke="#FFFFFF"/></svg>
+      <span class="closing-slogan">一声向上，一步落地</span>
+    </div>
+    <svg width="56" height="47" viewBox="0 0 510 425" style="overflow:visible;" role="img" aria-label="收尾图形标">
+      <use href="#doll-body" fill="#E8E0D0"/>
+      <use href="#doll-eyes" fill="#201A3A"/>
+      <use href="#doll-s1" stroke="#FFFFFF"/>
+      <use href="#doll-s2" stroke="#FFFFFF"/>
+    </svg>
+  </div>
+  <div class="slide-ftr-line"></div>
 </section>
 
 <div id="hint">← → 翻页 · 点击左右两侧也可翻页</div>
@@ -266,6 +972,7 @@
   function show(i){
     cur = Math.max(0, Math.min(total - 1, i));
     slides.forEach(function(s, idx){ s.classList.toggle('active', idx === cur); });
+    document.body.classList.toggle('is-dark', slides[cur].classList.contains('dark'));
     document.getElementById('cur').textContent = cur + 1;
   }
   function next(){ show(cur + 1); }

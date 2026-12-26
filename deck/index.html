@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>企业 AI FDE 架构方案</title>
+<style>
+  :root{
+    --bg:#0f1420; --panel:#171e2e; --panel2:#1d2639;
+    --ink:#eef2f8; --muted:#9fb0c7; --line:#2b3852;
+    --accent:#4da3ff; --accent2:#38d6a5; --warn:#ffb454;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+    overflow:hidden;
+  }
+  .slide{
+    display:none; height:100vh; padding:6vh 8vw 9vh;
+    flex-direction:column; justify-content:center;
+  }
+  .slide.active{display:flex;}
+  .kicker{color:var(--accent); font-size:15px; letter-spacing:.35em; margin-bottom:18px;}
+  h1{font-size:52px; line-height:1.25; font-weight:700;}
+  h2{font-size:40px; line-height:1.3; font-weight:700; margin-bottom:30px;}
+  h2 .hl{color:var(--accent);}
+  ul{list-style:none;}
+  li{
+    font-size:23px; line-height:1.55; color:var(--ink);
+    padding:11px 0 11px 30px; position:relative; border-bottom:1px solid var(--line);
+  }
+  li:last-child{border-bottom:none;}
+  li::before{content:""; position:absolute; left:2px; top:26px; width:10px; height:10px; border-radius:2px; background:var(--accent);}
+  li b{color:#fff;}
+  li .dim{color:var(--muted); font-size:20px;}
+  .sub{color:var(--muted); font-size:22px; line-height:1.7; margin-top:22px; max-width:900px;}
+  /* cover */
+  .cover{align-items:flex-start;}
+  .cover h1{font-size:60px;}
+  .cover .rule{width:72px;height:5px;background:var(--accent);margin:30px 0;}
+  .cover .tag{font-size:24px;color:var(--muted);line-height:1.8;}
+  /* layer diagram */
+  .layers{display:flex; flex-direction:column; gap:10px; max-width:880px;}
+  .layer{
+    display:flex; align-items:center; gap:20px;
+    background:var(--panel); border:1px solid var(--line); border-left:6px solid var(--accent);
+    border-radius:10px; padding:16px 22px;
+  }
+  .layer:nth-child(2){border-left-color:var(--accent2);}
+  .layer:nth-child(4){border-left-color:var(--warn);}
+  .layer .no{font-size:15px; color:var(--muted); letter-spacing:.2em; white-space:nowrap;}
+  .layer .name{font-size:24px; font-weight:700; white-space:nowrap;}
+  .layer .desc{font-size:19px; color:var(--muted); line-height:1.5;}
+  .crossbar{
+    margin-top:12px; max-width:880px; text-align:center; font-size:17px; color:var(--muted);
+    border:1px dashed var(--line); border-radius:10px; padding:10px;
+  }
+  /* cards */
+  .cards{display:grid; grid-template-columns:1fr 1fr; gap:16px; max-width:1000px;}
+  .card{background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:22px 24px;}
+  .card .t{font-size:24px; font-weight:700; margin-bottom:8px;}
+  .card .d{font-size:19px; color:var(--muted); line-height:1.6;}
+  .cards.one{grid-template-columns:1fr;}
+  /* pager */
+  #pager{
+    position:fixed; right:26px; bottom:20px; font-size:15px; color:var(--muted);
+    background:var(--panel); border:1px solid var(--line); border-radius:999px; padding:6px 16px;
+    user-select:none;
+  }
+  #hint{
+    position:fixed; left:26px; bottom:20px; font-size:13px; color:var(--muted); user-select:none;
+  }
+  .navzone{position:fixed; top:0; height:100%; width:12vw; cursor:pointer; z-index:5;}
+  #prevZone{left:0;} #nextZone{right:0;}
+  @media print{
+    body{overflow:visible; background:#fff; color:#111;}
+    .slide{display:flex !important; height:auto; min-height:100vh; page-break-after:always; padding:8vh 8vw;}
+    #pager,#hint,.navzone{display:none !important;}
+    li{border-bottom-color:#ccc; color:#111;} li b{color:#000;} li .dim{color:#555;}
+    .card,.layer{background:#f4f6fa; border-color:#ccd;}
+    .layer .desc,.card .d,.sub{color:#444;}
+    h2 .hl{color:#0b5ed7;} .kicker{color:#0b5ed7;}
+  }
+</style>
+</head>
+<body>
+
+<!-- 1 封面 -->
+<section class="slide cover active">
+  <div class="kicker">方 案 Deck</div>
+  <h1>企业 AI FDE 架构方案</h1>
+  <div class="rule"></div>
+  <div class="tag">个人智能体 × 企业 Agent 团队<br>先给完整理想模型，再按自己的事故账砍出落地版。</div>
+</section>
+
+<!-- 2 问题 -->
+<section class="slide">
+  <div class="kicker">问 题</div>
+  <h2>企业落地 AI Agent，<span class="hl">真正卡在哪</span></h2>
+  <ul>
+    <li><b>多版本结论</b>——同一件事，群里一个说法、看板一个说法、库里又一个说法 <span class="dim">／没人敢拍哪版算数</span></li>
+    <li><b>丢单</b>——任务派出去了，没人接、没启动，丢了都不知道 <span class="dim">／「发出去了」不等于「在干了」</span></li>
+    <li><b>授权传歪</b>——个人确认被当成企业授权，代理代发与本人拍板分不清</li>
+    <li><b>额度事故</b>——共享模型额度池被打穿，一条通道随之断供 <span class="dim">／事后算账拦不住事前失控</span></li>
+  </ul>
+  <div class="sub">四类故障都不是模型不够聪明，而是架构缺规矩：正本、回执、授权、记账。</div>
+</section>
+
+<!-- 3 理想模型总览 -->
+<section class="slide">
+  <div class="kicker">理想模型总览</div>
+  <h2>五层拓扑，<span class="hl">一图流</span></h2>
+  <div class="layers">
+    <div class="layer"><span class="no">第 1 层</span><span class="name">个人层</span><span class="desc">每位员工一个个人智能体：超级大脑＋个人执行团队</span></div>
+    <div class="layer"><span class="no">第 2 层</span><span class="name">企业层</span><span class="desc">私有化部署的开源 Agent 团队，按业务线编队＋唯一主 Bot</span></div>
+    <div class="layer"><span class="no">第 3 层</span><span class="name">协作层</span><span class="desc">即时通讯话题群＝唯一前台；任务网关＝唯一后台</span></div>
+    <div class="layer"><span class="no">第 4 层</span><span class="name">数据层</span><span class="desc">在飞状态归状态服务；最终结论沉淀进本地知识库</span></div>
+    <div class="layer"><span class="no">第 5 层</span><span class="name">模型与执行层</span><span class="desc">多模型路由＋执行工具＋本地模型兜底，推理可走云端</span></div>
+  </div>
+  <div class="crossbar">横切治理：身份与权限 · 数据分级与凭据 · 审计与回执 · 成本治理 · 评测 · 运维保鲜</div>
+</section>
+
+<!-- 4 分工 -->
+<section class="slide">
+  <div class="kicker">分 工</div>
+  <h2>个人 Muse × 企业 Hermes：<span class="hl">五维一票归公</span></h2>
+  <ul>
+    <li><b>连续性</b>——这个人休假或离职，这事要不要有人接着干？</li>
+    <li><b>数据</b>——要不要写企业数据库、批量拉敏感原文？</li>
+    <li><b>消费半径</b>——产出要不要给第二个人用、或代表企业对外发？</li>
+    <li><b>责任</b>——出了错，是不是企业担责、要负责人签收？</li>
+    <li><b>成本</b>——钱走哪边的账，随前四维自动对齐。</li>
+  </ul>
+  <div class="sub">五问里中任何一条 → 归企业团队；一条都不中 → 个人侧自己闭环。不用吵，逐条过。</div>
+</section>
+
+<!-- 5 方案 B -->
+<section class="slide">
+  <div class="kicker">方 案 B</div>
+  <h2>个人团队可以有，<span class="hl">但只开一道口</span></h2>
+  <ul>
+    <li><b>个人团队＝个人工作的执行工具</b>——并行搜集、多视角推演、批量整理，主 Muse 调度验收</li>
+    <li><b>不存在多方关系</b>——不跟别人的团队互派、不直连企业各个 Bot、不以多身份对外</li>
+    <li><b>一对一锁口</b>——个人侧与企业侧只有一条关系：主 Muse ↔ 企业 Hermes</li>
+    <li><b>出资三选一</b>——企业网关封顶额度／企业月度报销额度／员工自费，按场景定</li>
+  </ul>
+  <div class="sub">多一支团队不多一份混乱：接口收成一道，熵增就锁在门里。</div>
+</section>
+
+<!-- 6 协作 -->
+<section class="slide">
+  <div class="kicker">协 作</div>
+  <h2>飞书唯一前台 ＋ <span class="hl">后端唯一后台</span></h2>
+  <ul>
+    <li><b>前台只有一个</b>——派单入口与交付出口都在话题群，人看得见、规矩只立一遍</li>
+    <li><b>但聊天不能当执行轨道</b>——同群发送有共享限流，消息挤爆就丢</li>
+    <li><b>聊天没有回执</b>——「发出去」证明不了「接了单、开始干了」</li>
+    <li><b>还会被静默丢弃</b>——平台防环机制会吞掉 Bot 之间的消息，且不报错</li>
+    <li><b>解法</b>——群里 @ 只是提单：1 秒转成网关工单，执行走后台，进度投影回原话题</li>
+  </ul>
+  <div class="sub">体感上只用飞书；骨子里，单子活在网关的账上，不活在聊天记录里。</div>
+</section>
+
+<!-- 7 正本分工 -->
+<section class="slide">
+  <div class="kicker">正 本</div>
+  <h2>三样东西，<span class="hl">各有一个家</span></h2>
+  <div class="cards">
+    <div class="card"><div class="t">在飞正本 → 状态服务</div><div class="d">正在进行的事，以网关的唯一生效清单为准：事项、负责人、版本、冲突位。</div></div>
+    <div class="card"><div class="t">任务记录 → 看板/台账</div><div class="d">任务的状态与流转记录归看板管，它是记录面，不是行动的发令枪。</div></div>
+    <div class="card"><div class="t">最终结论 → 本地知识库</div><div class="d">只有正式定稿的结论才落库沉淀；过程状态不进库，库不是在飞正本。</div></div>
+    <div class="card"><div class="t">飞书群 → 发布与在场面</div><div class="d">群负责让人看见、讨论、拍板；群里的版本是投影，不是正本本身。</div></div>
+  </div>
+  <div class="sub">正本分裂是第一故障源：先把「哪版算数」定死，再谈其他。</div>
+</section>
+
+<!-- 8 选型结论 -->
+<section class="slide">
+  <div class="kicker">选 型 结 论</div>
+  <h2>架构<span class="hl">不用换赛道</span></h2>
+  <ul>
+    <li><b>保留</b>——个人智能体、企业 Agent 团队、即时通讯协作面、本地知识库，四个大件都成立</li>
+    <li><b>换实现</b>——升级改锁版本、记账改网关制、状态载体改事务数据库：换的都是实现层</li>
+    <li><b>新增补强</b>——工作流引擎、凭据保险柜、脱敏层、评测双件套、身份系统、本地推理引擎</li>
+  </ul>
+  <div class="sub">两席异构旗舰模型独立调研＋互评的共同结论：没有任何一层被判「整层换产品」。</div>
+</section>
+
+<!-- 9 五处硬伤 -->
+<section class="slide">
+  <div class="kicker">硬 伤 与 修 法</div>
+  <h2>五处硬伤，<span class="hl">都修在实现层</span></h2>
+  <ul>
+    <li><b>正本分裂</b> → 收敛为一处生效清单，群与看板只投影</li>
+    <li><b>代表身份混淆＋群限流</b> → 代理只提案、拍板验岗位身份；飞书降为前台</li>
+    <li><b>单点编排＋刚性时限</b> → 持久化工作流承接调度；时限按任务类型分档</li>
+    <li><b>凭据运行时裸露＋无锁自动更新</b> → 凭据代理注入、内存零密钥；更新锁版本灰度</li>
+    <li><b>订阅池混用</b> → 生产清退个人订阅，至少两家在册 API 互备＋预算硬上限</li>
+  </ul>
+</section>
+
+<!-- 10 瘦身方法 -->
+<section class="slide">
+  <div class="kicker">瘦 身 方 法</div>
+  <h2>理想模型是全集，<span class="hl">落地前砍一遍</span></h2>
+  <ul>
+    <li><b>标尺</b>——举不出已经吃过的亏、给不出当下场景的需求，就砍</li>
+    <li><b>第一步 列事故账</b>——真实吃过的亏逐条列清：几次、什么代价</li>
+    <li><b>第二步 需求对账</b>——每个组件对事故账，对不上的全进挂起清单</li>
+    <li><b>第三步 第一性还原</b>——多数亏缺的是规矩不是平台，先用规矩解</li>
+    <li><b>第四、五步</b>——挂起项写明可观察的触发条件；落地清单只留一只手数得完的小动作</li>
+  </ul>
+  <div class="sub">「将来可能用得上」不是需求，是库存。为假想规模付的维护成本，都是新的故障面。</div>
+</section>
+
+<!-- 11 落地实例 -->
+<section class="slide">
+  <div class="kicker">落 地 实 例</div>
+  <h2>一个小型团队，<span class="hl">只做五件事</span></h2>
+  <ul>
+    <li><b>状态只认一个地方</b>——台账为准，群只发投影卡，库只收最终结论 <span class="dim">／缺的是规矩，不是新数据库</span></li>
+    <li><b>派单必有着落</b>——以回执为凭，失败卡住主动追、重派或升级</li>
+    <li><b>更新锁版本</b>——先锁版本、验活再全量，不在生产原位追新</li>
+    <li><b>额度与账</b>——模型池分开记账、设硬上限与耗尽预警</li>
+    <li><b>凭据纪律</b>——凭据不进聊天、不进记忆明文 <span class="dim">／是纪律，不是系统</span></li>
+  </ul>
+  <div class="sub">盘子：一名拍板人＋一名协作拍板人、10 个业务 Bot、3 条业务线、单机生产。</div>
+</section>
+
+<!-- 12 挂起清单 -->
+<section class="slide">
+  <div class="kicker">挂 起 清 单</div>
+  <h2>砍掉不是删掉，<span class="hl">是写好触发条件</span></h2>
+  <ul>
+    <li><b>身份系统</b>——员工超过 10 人、或出现第三个派单入口，再上</li>
+    <li><b>脱敏层</b>——敏感数据开始批量走云端推理，再上</li>
+    <li><b>评测双件套</b>——人工终审成为瓶颈、或变更频繁到回归事故频发，再上</li>
+    <li><b>向量检索层</b>——本地库实测漏召回开始影响工作，再上</li>
+  </ul>
+  <div class="sub">触发条件必须可观察——人数、单量、事故复发；不写「规模变大时」这种空话。</div>
+</section>
+
+<!-- 13 交付法＋收尾 -->
+<section class="slide">
+  <div class="kicker">交 付 法</div>
+  <h2>FDE 六步，<span class="hl">每步一道门</span></h2>
+  <ul>
+    <li><b>① 业务勘察</b> → <b>② 编制设计</b> → <b>③ 私有部署与通道打通</b></li>
+    <li><b>④ 数据层建库</b> → <b>⑤ 单线试点验收</b> → <b>⑥ 扩线推广与运维移交</b></li>
+    <li>每一步以拍板人确认为门：没过门，不进下一步</li>
+  </ul>
+  <div class="sub" style="font-size:26px;color:var(--ink);margin-top:34px;">架构再完整，也只负责把事办对——<br><b>决策与签收权，始终在人。</b></div>
+</section>
+
+<div id="hint">← → 翻页 · 点击左右两侧也可翻页</div>
+<div id="pager"><span id="cur">1</span> / <span id="total">13</span></div>
+<div class="navzone" id="prevZone"></div>
+<div class="navzone" id="nextZone"></div>
+
+<script>
+  var slides = document.querySelectorAll('.slide');
+  var cur = 0, total = slides.length;
+  document.getElementById('total').textContent = total;
+  function show(i){
+    cur = Math.max(0, Math.min(total - 1, i));
+    slides.forEach(function(s, idx){ s.classList.toggle('active', idx === cur); });
+    document.getElementById('cur').textContent = cur + 1;
+  }
+  function next(){ show(cur + 1); }
+  function prev(){ show(cur - 1); }
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { next(); e.preventDefault(); }
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { prev(); e.preventDefault(); }
+    else if (e.key === 'Home') { show(0); }
+    else if (e.key === 'End') { show(total - 1); }
+  });
+  document.getElementById('nextZone').addEventListener('click', next);
+  document.getElementById('prevZone').addEventListener('click', prev);
+  show(0);
+</script>
+</body>
+</html>
